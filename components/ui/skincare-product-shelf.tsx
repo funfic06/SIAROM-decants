@@ -525,7 +525,7 @@ function useColumns(fixed: number | undefined, ref: RefObject<HTMLElement | null
     if (fixed || !el) return;
     const calc = () => {
       const w = el.getBoundingClientRect().width;
-      setCols(w < 500 ? 2 : w < 820 ? 3 : w < 1180 ? 4 : 5);
+      setCols(w < 500 ? 2 : w < 820 ? 3 : w < 1100 ? 4 : w < 1450 ? 5 : 6);
     };
     calc();
     const observer = new ResizeObserver(calc);
@@ -597,12 +597,15 @@ export function ProductShelf({
         <main className={cn("mx-auto w-full pb-12", wide ? "max-w-none px-0" : "max-w-[1080px] px-5", showChrome ? "pt-16" : "pt-2")}>
 
           {rows.map((row, r) => (
-            <section key={r} aria-label={`${L.shelfAria} ${r + 1}`} className="relative mb-14">
-              <div className={cn("relative z-10 grid items-end gap-3 sm:gap-8", wide ? "px-2 sm:px-4" : "px-3 sm:px-8")} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+            <section key={r} aria-label={`${L.shelfAria} ${r + 1}`} className="relative mb-16">
+              <div className="relative">
+              {/* fundo do nicho: sombra suave vinda da prateleira de cima e laterais levemente fundas */}
+              <div aria-hidden className="pointer-events-none absolute inset-0 rounded-t-[10px] bg-[linear-gradient(to_bottom,rgba(90,64,34,0.11),rgba(90,64,34,0.03)_30%,rgba(90,64,34,0.015))] shadow-[inset_0_14px_18px_-14px_rgba(60,40,20,0.35),inset_14px_0_16px_-14px_rgba(60,40,20,0.2),inset_-14px_0_16px_-14px_rgba(60,40,20,0.2)]" />
+              <div className={cn("relative z-10 grid items-end gap-3 pt-6 sm:gap-8", wide ? "px-2 sm:px-4" : "px-3 sm:px-8")} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
                 {row.map((p) => (
                   <div key={p.id} className="flex flex-col items-center">
                     {openId === p.id ? (
-                      <div className="aspect-[2/3] w-full max-w-[132px]" />
+                      <div className="aspect-[2/3] w-full max-w-[176px]" />
                     ) : (
                       <motion.button
                         layoutId={`product-${p.id}`}
@@ -610,7 +613,7 @@ export function ProductShelf({
                         onClick={() => setOpenId(p.id)}
                         aria-label={`${p.name}, ${fmt(p.price)}`}
                         transition={SPRING}
-                        className="group relative aspect-[2/3] w-full max-w-[132px] cursor-pointer rounded-xl outline-none hover:z-10 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-[#111111]"
+                        className="group relative aspect-[2/3] w-full max-w-[176px] cursor-pointer rounded-xl outline-none hover:z-10 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-[#111111]"
                       >
                         <ProductArt p={p} brand={brand} className="size-full origin-bottom transition-transform duration-200 ease-out group-hover:scale-[1.22] group-focus-visible:scale-[1.22] motion-reduce:transition-none" />
                       </motion.button>
@@ -618,13 +621,17 @@ export function ProductShelf({
                   </div>
                 ))}
               </div>
-              {/* floating white shelf: lit top, crisp front edge, soft shadow on the wall */}
-              <div aria-hidden className="relative -mt-[6px] h-[16px]">
-                <div className="absolute inset-x-0 top-0 h-[8px] bg-[linear-gradient(to_bottom,#e6e6ea,#fbfbfd)]" />
-                <div className="absolute inset-x-0 top-[8px] h-[8px] bg-[linear-gradient(to_bottom,#ffffff,#ececf0)] shadow-[0_1px_0_rgba(0,0,0,0.04)]" />
-                <div className="absolute inset-x-[2%] top-[16px] h-[34px] bg-[radial-gradient(50%_100%_at_50%_0%,rgba(0,0,0,0.13),transparent)]" />
+              {/* prateleira de madeira clara: tampo em perspectiva, borda frontal grossa, sombra projetada na parede */}
+              <div aria-hidden className="relative -mt-[16px]">
+                <div className="h-[18px] bg-[linear-gradient(to_bottom,#dcc9a6,#efe3cb_55%,#f7eddb)] shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] [clip-path:polygon(1.2%_0,98.8%_0,100%_100%,0_100%)]" />
+                <div className="relative h-[15px] rounded-b-[3px] bg-[linear-gradient(to_bottom,#d6c19b,#c4ab81_60%,#b39970)] shadow-[0_1px_0_rgba(255,255,255,0.35)_inset,0_10px_14px_-6px_rgba(70,48,24,0.35)]">
+                  <div className="absolute inset-x-0 top-0 h-px bg-white/55" />
+                  <div className="absolute inset-x-0 bottom-0 h-[2px] rounded-b-[3px] bg-black/10" />
+                </div>
+                <div className="absolute inset-x-[1.5%] top-full h-[46px] bg-[radial-gradient(60%_100%_at_50%_0%,rgba(70,48,24,0.22),transparent)]" />
               </div>
-              <div className={cn("mt-5 grid gap-3 sm:gap-8", wide ? "px-2 sm:px-4" : "px-3 sm:px-8")} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+              </div>
+              <div className={cn("mt-8 grid gap-3 sm:gap-8", wide ? "px-2 sm:px-4" : "px-3 sm:px-8")} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
                 {row.map((p) => (
                   <div key={p.id} className="text-center">
                     <div className="text-[13px] leading-tight font-medium sm:text-[14px]">{p.short}</div>
