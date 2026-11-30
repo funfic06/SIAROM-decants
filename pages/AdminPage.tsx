@@ -1,13 +1,14 @@
 // Atelier Noir — sala de controle SIAROM: redesign 2025 com sidebar escura e cards modernos.
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { ArrowUpRight, Check, Copy, Edit3, Eye, EyeOff, LogOut, MessageCircle, Package, Plus, RefreshCw, Search, ShieldCheck, Trash2, X, Archive, AlertCircle, Users, UserPlus } from "lucide-react";
-import { Link } from "wouter";
+import { ArrowUpRight, Check, Copy, Edit3, Eye, EyeOff, LayoutDashboard, LogOut, MessageCircle, Package, Plus, RefreshCw, Search, ShieldCheck, ShoppingBag, Trash2, X, Archive, AlertCircle, Users, UserPlus } from "lucide-react";
 import { useCatalog } from "@/contexts/CatalogContext";
 import { useClientes } from "@/contexts/ClientesContext";
 import { cancelCustomerOrder, createCliente, createCustomerOrder, createRemessa, deleteCliente, deleteCustomerOrders, deleteRemessa, getAdminProfile, signInAdmin, signOutAdmin, subscribeAuth, subscribeOrders, subscribeRemessas, syncApcStatus, syncStockStatus, updateCliente, updateRemessaStatus, type Cliente, type CustomerOrder, type Remessa, type RemessaStatus } from "@/lib/firebase";
 import { buildWhatsappMessage, logoMark, normalizeGender } from "@/lib/catalog";
 import { buildRemessaMessage, brl, parseMoney, DEFAULT_RECRAVE_PRICE } from "@/lib/remessaMessage";
 import type { User } from "firebase/auth";
+import { GlassyShell, Segmented, viewFromHash, type GlassyNotice, type GlassyView } from "@/components/ui/glassy-dashboard";
+import AdminOverview, { type OverviewPeriod } from "@/components/AdminOverview";
 
 type PerfumeForm = Record<string, unknown> & {
   id: string; name: string; brand: string; type: string; pricePerMl: string; recavePrice: string; totalMl: string;
@@ -21,6 +22,17 @@ const volumes = [3, 5, 7, 10, 15, 20];
 const genders = ["Compartilhável", "Masculino", "Feminino"];
 const defaultDeliveryText = "Os frascos são enviados com identificação da fragrância e do volume. Embalados em caixas com proteção para manter os frascos intactos, visando preservar a experiência completa da fragrância.";
 const remessaStatuses: RemessaStatus[] = ["confirmado", "separado", "enviado", "entregue", "cancelado"];
+
+type AdminTab = "visao" | "perfumes" | "pedidos" | "clientes" | "remessas";
+const adminViews: GlassyView[] = [
+  { id: "visao", label: "Visão geral", short: "Geral", icon: LayoutDashboard, description: "Receita, pedidos e o que precisa da sua atenção hoje.", prompt: "O que precisa de atenção hoje?" },
+  { id: "perfumes", label: "Perfumes", short: "Perfumes", icon: Package, description: "Catálogo compartilhado: fichas, preços, volumes e visibilidade.", prompt: "Quais perfumes estão publicados?" },
+  { id: "pedidos", label: "Pedidos", short: "Pedidos", icon: ShoppingBag, description: "Fila de atendimento: registre, cancele e agrupe pedidos em remessas.", prompt: "Quais pedidos estão sem remessa?" },
+  { id: "clientes", label: "Clientes", short: "Clientes", icon: Users, description: "Agenda da curadoria com nome e WhatsApp de cada cliente.", prompt: "Quem são os meus clientes?" },
+  { id: "remessas", label: "Remessas", short: "Remessas", icon: Archive, description: "Histórico de envios: status de cada caixa e mensagem pronta para o cliente.", prompt: "Onde estão as caixas enviadas?" },
+];
+const adminViewIds = adminViews.map((item) => item.id);
+const periodOptions: { value: OverviewPeriod; label: string }[] = [{ value: 7, label: "7 dias" }, { value: 30, label: "30 dias" }, { value: 90, label: "90 dias" }];
 
 const emptyForm = (): PerfumeForm => ({
   id: "", name: "", brand: "", type: "", pricePerMl: "", recavePrice: "6,86", totalMl: "", imageUrl: "", obs: "",
@@ -85,74 +97,6 @@ function AdminLogin({ onSignedIn }: { onSignedIn: (user: User) => void }) {
         </form>
       </div>
     </div>
-  );
-}
-
-// ─── Sidebar ──────────────────────────────────────────────────────────────────
-function AdminSidebar({
-  user,
-  tab,
-  onTab,
-  onLogout,
-  counts,
-}: {
-  user: User;
-  tab: string;
-  onTab: (t: "perfumes" | "pedidos" | "clientes" | "remessas") => void;
-  onLogout: () => void;
-  counts: { pedidos: number; clientes: number; remessas: number };
-}) {
-  const initials = user.email ? user.email[0].toUpperCase() : "A";
-
-  const navItems: { key: "perfumes" | "pedidos" | "clientes" | "remessas"; icon: React.ReactNode; label: string; badge?: number }[] = [
-    { key: "perfumes", icon: <Package size={15} />, label: "Perfumes" },
-    { key: "pedidos", icon: <ArrowUpRight size={15} />, label: "Pedidos", badge: counts.pedidos },
-    { key: "clientes", icon: <Users size={15} />, label: "Clientes", badge: counts.clientes },
-    { key: "remessas", icon: <Archive size={15} />, label: "Remessas", badge: counts.remessas },
-  ];
-
-  return (
-    <aside className="admin-sidebar">
-      <Link href="/" className="admin-sidebar-brand">
-        <img src={logoMark} alt="" />
-        <span>
-          <strong>SIAROM</strong>
-          <small>Painel Admin</small>
-        </span>
-      </Link>
-
-      <div className="admin-sidebar-section">
-        <div className="admin-sidebar-label">Menu</div>
-        <nav className="admin-sidebar-nav">
-          {navItems.map((item) => (
-            <button
-              key={item.key}
-              className={`admin-nav-item${tab === item.key ? " active" : ""}`}
-              onClick={() => onTab(item.key)}
-            >
-              {item.icon}
-              {item.label}
-              {item.badge !== undefined && item.badge > 0 && (
-                <span className="admin-nav-badge">{item.badge}</span>
-              )}
-            </button>
-          ))}
-        </nav>
-      </div>
-
-      <div className="admin-sidebar-footer">
-        <div className="admin-user-info">
-          <div className="admin-user-avatar">{initials}</div>
-          <div className="admin-user-meta">
-            <span className="admin-user-email">{user.email}</span>
-            <span className="admin-user-role"><ShieldCheck size={10} /> Admin</span>
-          </div>
-          <button className="admin-logout-btn" onClick={onLogout} title="Sair">
-            <LogOut size={15} />
-          </button>
-        </div>
-      </div>
-    </aside>
   );
 }
 
@@ -564,7 +508,8 @@ export default function AdminPage() {
   const [ordersReady, setOrdersReady] = useState(false);
   const [ordersError, setOrdersError] = useState("");
   const [remessas, setRemessas] = useState<Remessa[]>([]);
-  const [tab, setTab] = useState<"perfumes" | "pedidos" | "clientes" | "remessas">("perfumes");
+  const [tab, setTab] = useState<AdminTab>(() => viewFromHash(adminViewIds, "visao") as AdminTab);
+  const [period, setPeriod] = useState<OverviewPeriod>(30);
   const [query, setQuery] = useState("");
   const [perfumeFilter, setPerfumeFilter] = useState<"todos" | "publicados" | "ocultos">("todos");
   const [expandedPerfumeId, setExpandedPerfumeId] = useState<string | null>(null);
@@ -686,7 +631,6 @@ export default function AdminPage() {
     try { await saveRawPerfumes(rawPerfumes.filter((item) => !selectedPerfumeIds.has(perfumeKey(item)))); setNotice(`${selectedPerfumes.length} perfume(s) removido(s).`); clearPerfumeSelection(); }
     catch { setNotice("Não foi possível remover os perfumes."); } finally { setPerfumeBulkBusy(false); setPerfumeBulkDelete(false); }
   };
-  const activeOrdersCount = orders.filter((o) => o.status !== "cancelado").length;
   const removableOrderCount = orders.filter((o) => o.status === "cancelado").length;
 
   const savePerfume = async (data: PerfumeForm) => {
@@ -737,12 +681,13 @@ export default function AdminPage() {
 
   const allOrdersForRemessa = useMemo(() => [...orders.map((o) => ({ ...o, legacy: false })), ...legacyOrders], [orders, legacyOrders]);
 
-  const tabTitle: Record<string, string> = {
-    perfumes: "Perfumes",
-    pedidos: "Pedidos",
-    clientes: "Clientes",
-    remessas: "Remessas",
-  };
+  const goTo = (next: AdminTab) => { setTab(next); setQuery(""); };
+  // Sino de notificações: pedidos ativos que ainda não foram agrupados em uma remessa, por cliente.
+  const notices: GlassyNotice[] = (() => {
+    const pending = new Map<string, number>();
+    orders.filter((o) => o.id && o.status !== "cancelado" && !remessaOrderIds.has(o.id)).forEach((o) => pending.set(o.customerName || "Sem nome", (pending.get(o.customerName || "Sem nome") || 0) + 1));
+    return Array.from(pending.entries()).slice(0, 8).map(([name, count]) => ({ id: name, title: `Sem remessa · ${name}`, description: `${count} pedido(s) aguardando agrupamento em remessa.`, onSelect: () => goTo("pedidos") }));
+  })();
 
   // ── Boot / Auth states
   if (!authReady) return <div className="admin-boot"><span className="loading-orbit" /> Verificando acesso…</div>;
@@ -759,223 +704,8 @@ export default function AdminPage() {
     </div>
   );
 
-  return (
-    <div className="admin-shell">
-      {/* Sidebar */}
-      <AdminSidebar
-        user={user}
-        tab={tab}
-        onTab={(t) => { setTab(t); setQuery(""); }}
-        onLogout={() => void signOutAdmin()}
-        counts={{ pedidos: orders.length + legacyOrders.length, clientes: clientes.length, remessas: remessas.length }}
-      />
-
-      {/* Main area */}
-      <div className="admin-main">
-        {/* Topbar */}
-        <div className="admin-topbar">
-          <span className="admin-topbar-title">{tabTitle[tab]}</span>
-          <div className="admin-topbar-right">
-            <button className="admin-secondary-button" onClick={() => void recalibrateAvailability()} disabled={recalibrating || !ordersReady} style={{ fontSize: "0.78rem", padding: "6px 12px" }}>
-              <RefreshCw size={13} /> {recalibrating ? "Recalibrando…" : "Recalibrar"}
-            </button>
-            <div className="admin-live-status">
-              <span className={isLive ? "live-dot" : "warning-dot"} />
-              {isLive ? "sincronizado" : "verificando"}
-            </div>
-          </div>
-        </div>
-
-        {/* Content */}
-        <div className="admin-content">
-          {/* Page heading */}
-          <div className="admin-page-heading">
-            <div className="admin-eyebrow"><span /> sala de controle</div>
-            <h1>O arquivo <em>SIAROM.</em></h1>
-            <p>Gerencie a curadoria e acompanhe o que está pronto para seguir até a pele.</p>
-          </div>
-
-          {/* Notices */}
-          {notice && (
-            <div className="admin-notice">
-              <Check size={15} /> {notice}
-              <button onClick={() => setNotice("")}><X size={14} /></button>
-            </div>
-          )}
-          {syncError && <div className="admin-error">Catálogo: não foi possível ler o documento principal.</div>}
-          {ordersError && <div className="admin-error">Pedidos: {ordersError}</div>}
-
-          {/* Stats */}
-          <div className="admin-stats">
-            <div><Package size={17} /><span>Perfumes</span><strong>{rawPerfumes.length}</strong></div>
-            <div><Eye size={17} /><span>Publicados</span><strong>{rawPerfumes.filter((r) => r.available !== false).length}</strong></div>
-            <div><ArrowUpRight size={17} /><span>Pedidos ativos</span><strong>{activeOrdersCount + legacyOrders.length}</strong></div>
-            <div><Users size={17} /><span>Clientes</span><strong>{clientes.length}</strong></div>
-            <div><Archive size={17} /><span>Remessas</span><strong>{remessas.length}</strong></div>
-          </div>
-
-          {/* Tabs */}
-          <div className="admin-tabs">
-            <button className={tab === "perfumes" ? "active" : ""} onClick={() => { setTab("perfumes"); setQuery(""); }}><Package size={14} /> Perfumes</button>
-            <button className={tab === "pedidos" ? "active" : ""} onClick={() => { setTab("pedidos"); setQuery(""); }}><ArrowUpRight size={14} /> Pedidos <span>{orders.length + legacyOrders.length}</span></button>
-            <button className={tab === "clientes" ? "active" : ""} onClick={() => { setTab("clientes"); setQuery(""); }}><Users size={14} /> Clientes <span>{clientes.length}</span></button>
-            <button className={tab === "remessas" ? "active" : ""} onClick={() => { setTab("remessas"); setQuery(""); }}><Archive size={14} /> Remessas <span>{remessas.length}</span></button>
-          </div>
-
-          {/* Editor de perfume */}
-          {editing && <PerfumeEditor initial={editing} onCancel={() => setEditing(null)} onSave={savePerfume} saving={saving} />}
-
-          {/* ── Aba: Perfumes */}
-          {!editing && tab === "perfumes" && (
-            <section className="admin-section">
-              <div className="admin-section-heading">
-                <div><span className="admin-form-kicker">Catálogo compartilhado</span><h2>Perfumes cadastrados</h2></div>
-                <button className="admin-primary-button" onClick={() => setEditing(emptyForm())}><Plus size={16} /> Novo perfume</button>
-              </div>
-              <label className="admin-search"><Search size={16} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar por nome, marca ou gênero" /></label>
-              <div className="admin-tabs" role="group" aria-label="Filtrar perfumes por visibilidade" style={{ marginBottom: 16 }}>
-                <button className={perfumeFilter === "todos" ? "active" : ""} onClick={() => setPerfumeFilter("todos")}>Todos <span>{perfumeCounts.todos}</span></button>
-                <button className={perfumeFilter === "publicados" ? "active" : ""} onClick={() => setPerfumeFilter("publicados")}><Eye size={14} /> Disponíveis <span>{perfumeCounts.publicados}</span></button>
-                <button className={perfumeFilter === "ocultos" ? "active" : ""} onClick={() => setPerfumeFilter("ocultos")}><EyeOff size={14} /> Ocultos <span>{perfumeCounts.ocultos}</span></button>
-              </div>
-              {visiblePerfumes.length > 0 && (
-                <label className="admin-select-all"><input type="checkbox" className="admin-checkbox" checked={allPerfumesSelected} onChange={toggleAllPerfumes} /> Selecionar todos ({visiblePerfumes.length})</label>
-              )}
-              {selectedPerfumeIds.size > 0 && (
-                <div className="admin-bulk-bar">
-                  <strong>{selectedPerfumeIds.size} selecionado(s)</strong>
-                  <button className="admin-secondary-button" onClick={clearPerfumeSelection} disabled={perfumeBulkBusy}>Limpar seleção</button>
-                  <span className="admin-bulk-spacer" />
-                  {selectedToPublish.length > 0 && <button className="admin-secondary-button" onClick={() => void bulkSetAvailability(true)} disabled={perfumeBulkBusy}><Eye size={14} /> Publicar ({selectedToPublish.length})</button>}
-                  <button className="admin-secondary-button" onClick={() => void bulkSetAvailability(false)} disabled={perfumeBulkBusy || selectedToHide.length === 0}><EyeOff size={14} /> Ocultar ({selectedToHide.length})</button>
-                  <button className="admin-primary-button admin-danger-button" onClick={() => setPerfumeBulkDelete(true)} disabled={perfumeBulkBusy}><Trash2 size={14} /> Excluir ({selectedPerfumeIds.size})</button>
-                </div>
-              )}
-              <div className="admin-perfume-grid">
-                {visiblePerfumes.length === 0 ? (
-                  <div className="admin-empty">{perfumeFilter === "ocultos" && !query ? "Nenhum perfume oculto." : perfumeFilter === "publicados" && !query ? "Nenhum perfume disponível." : "Nenhum perfume encontrado."}</div>
-                ) : visiblePerfumes.map((raw) => {
-                  const perfumeId = text(raw.id) || text(raw.name);
-                  const totalOrders = orderTotals.get(perfumeId) || 0;
-                  const isOpen = expandedPerfumeId === perfumeId;
-                  const isHidden = raw.available === false;
-                  return (
-                    <article key={perfumeId} className={`admin-perfume-tile${isOpen ? " is-open" : ""}${isHidden ? " is-hidden" : ""}${selectedPerfumeIds.has(perfumeId) ? " is-selected" : ""}`}>
-                      <input type="checkbox" className="admin-checkbox admin-tile-check" aria-label={`Selecionar ${text(raw.name) || "perfume"}`} checked={selectedPerfumeIds.has(perfumeId)} onChange={() => togglePerfumeSelected(perfumeId)} />
-                      <button type="button" className="admin-tile-photo" onClick={() => setExpandedPerfumeId(isOpen ? null : perfumeId)} aria-expanded={isOpen} aria-label={`${isOpen ? "Recolher" : "Abrir"} ${text(raw.name) || "perfume"}`} title={text(raw.name)}>
-                        <img src={text(raw.imageUrl) || logoMark} alt="" loading="lazy" />
-                        {isHidden && <span className="admin-tile-flag">Oculto</span>}
-                      </button>
-                      {isOpen && (
-                        <div className="admin-tile-details">
-                          <div className="admin-row-top">
-                            <div><h3>{text(raw.name) || "Sem nome"}</h3><p>{text(raw.brand)}{text(raw.type) ? ` · ${normalizeGender(raw.gender || raw.type || raw.family)}` : ""}</p></div>
-                            <span className={`admin-availability ${isHidden ? "offline" : "online"}`}>{isHidden ? "Oculto" : "Publicado"}</span>
-                          </div>
-                          <div className="admin-row-meta">
-                            <span>R$ {text(raw.pricePerMl) || "—"}/ml</span>
-                            <span>{totalOrders} pedido(s)</span>
-                            <span>{isHidden ? "Não aparece" : "Visível no catálogo"}</span>
-                          </div>
-                          <div className="admin-row-actions">
-                            <button onClick={() => setEditing(formFromRaw(raw))}><Edit3 size={13} /> Editar</button>
-                            <button onClick={() => setMessagePerfume(raw)}><MessageCircle size={13} /> Mensagem</button>
-                            <button onClick={() => void toggleAvailability(raw)}>{isHidden ? <><Eye size={13} /> Publicar</> : <><EyeOff size={13} /> Ocultar</>}</button>
-                            <button className="danger" onClick={() => void removePerfume(perfumeId)}><Trash2 size={13} /> Remover</button>
-                          </div>
-                        </div>
-                      )}
-                    </article>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-
-          {/* ── Aba: Pedidos */}
-          {!editing && tab === "pedidos" && (
-            <section className="admin-section">
-              <div className="admin-section-heading">
-                <div><span className="admin-form-kicker">Fila de atendimento</span><h2>Pedidos registrados</h2></div>
-                <div className="admin-header-actions">
-                  {legacyOrders.length > 0 && <button className="admin-secondary-button" onClick={() => void migrateLegacyOrders()} disabled={migrating}><RefreshCw size={14} /> {migrating ? "Migrando…" : "Migrar legados"}</button>}
-                  {removableOrderCount > 0 && <button className="admin-secondary-button admin-clear-button" onClick={requestClearRemovable}><Trash2 size={14} /> Limpar cancelados</button>}
-                  <button className="admin-secondary-button" onClick={() => window.location.reload()}><RefreshCw size={14} /> Atualizar</button>
-                  <button className="admin-primary-button" onClick={() => setOrderCreatorOpen(true)} disabled={clientes.length === 0} title={clientes.length === 0 ? "Cadastre um cliente antes de registrar pedidos" : undefined}><UserPlus size={14} /> Novo pedido</button>
-                </div>
-              </div>
-              {clientes.length === 0 && (
-                <div className="admin-error" style={{ marginBottom: "1rem" }}>
-                  <AlertCircle size={15} /> Nenhum cliente cadastrado. Vá até a aba <strong>Clientes</strong> e cadastre um antes de registrar pedidos.
-                </div>
-              )}
-              <label className="admin-search" style={{ marginBottom: "1rem" }}><Search size={16} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar cliente ou perfume" /></label>
-              {selectedIds.size > 0 && (
-                <div className="admin-bulk-bar">
-                  <strong>{selectedIds.size} selecionado(s)</strong>
-                  <button className="admin-secondary-button" onClick={clearSelection} disabled={bulkBusy}>Limpar seleção</button>
-                  <span className="admin-bulk-spacer" />
-                  <button className="admin-primary-button" onClick={() => void bulkCreateRemessas()} disabled={bulkBusy || remessaEligible.length === 0}><Archive size={14} /> Criar remessa ({remessaEligible.length})</button>
-                  <button className="admin-secondary-button" onClick={() => setBulkAction("cancel")} disabled={bulkBusy || cancelEligible.length === 0}><X size={14} /> Cancelar ({cancelEligible.length})</button>
-                  <button className="admin-primary-button admin-danger-button" onClick={() => setBulkAction("delete")} disabled={bulkBusy || deleteEligible.length === 0}><Trash2 size={14} /> Excluir ({deleteEligible.length})</button>
-                </div>
-              )}
-              <div className="admin-orders-table">
-                <div className="admin-order-head"><input type="checkbox" className="admin-checkbox" aria-label="Selecionar todos" checked={allVisibleSelected} onChange={toggleAllVisible} disabled={selectableVisible.length === 0} /><span>Cliente</span><span>Fragrância</span><span>Volume</span><span>Remessa</span></div>
-                {visibleOrders.length === 0 ? (
-                  <div className="admin-empty" style={{ borderRadius: 0, border: "none", borderTop: "1px solid var(--border)" }}>Nenhum pedido encontrado.</div>
-                ) : visibleOrders.map((order) => {
-                  const emRemessa = order.id ? remessaOrderIds.has(order.id) : false;
-                  const remessa = order.remessaId ? remessaById.get(order.remessaId) : undefined;
-                  const isCanceled = order.status === "cancelado";
-                  return (
-                    <div className={`admin-order-row${order.id && selectedIds.has(order.id) ? " is-selected" : ""}`} key={order.id} style={{ opacity: isCanceled ? 0.55 : 1 }}>
-                      <input type="checkbox" className="admin-checkbox" aria-label={`Selecionar pedido de ${order.customerName}`} checked={Boolean(order.id && selectedIds.has(order.id))} disabled={order.legacy || !order.id} onChange={() => order.id && toggleSelected(order.id)} />
-                      <div><strong>{order.customerName}</strong><small>{order.contact || (order.legacy ? "Pedido legado" : "")}</small></div>
-                      <div>
-                        <strong>{order.perfumeName}</strong>
-                        <small>{order.brand}{order.legacy ? " · legado" : ""}</small>
-                        <small className="order-payment">Pagamento: {paymentLabel(order.payment)}</small>
-                      </div>
-                      <span>{order.isApc ? `APC + ${order.volumeMl} ml` : `${order.volumeMl} ml`}{order.quantity > 1 ? ` · x${order.quantity}` : ""}</span>
-                      <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
-                        {isCanceled ? (
-                          <span style={{ fontSize: "0.74rem", padding: "2px 8px", borderRadius: 99, background: "var(--danger-soft)", color: "var(--danger)", fontWeight: 600, width: "fit-content" }}>Cancelado</span>
-                        ) : emRemessa && remessa ? (
-                          <span style={{ fontSize: "0.74rem", padding: "2px 8px", borderRadius: 99, background: "var(--accent-soft)", color: "var(--accent)", fontWeight: 500, width: "fit-content", display: "flex", alignItems: "center", gap: 4 }}><Archive size={11} />{remessa.customerName} · {remessaStatusLabel(remessa.status || "confirmado")}</span>
-                        ) : (
-                          <span style={{ fontSize: "0.74rem", padding: "2px 8px", borderRadius: 99, background: "var(--warning-soft)", color: "var(--warning)", fontWeight: 500, width: "fit-content", display: "flex", alignItems: "center", gap: 4 }}><AlertCircle size={11} /> Sem remessa</span>
-                        )}
-                        {!isCanceled && !order.legacy && (
-                          <button onClick={() => void handleCancelOrder(order)} style={{ fontSize: "0.72rem", color: "var(--danger)", background: "none", border: "none", cursor: "pointer", textAlign: "left", padding: 0, width: "fit-content", opacity: 0.7 }} onMouseEnter={(e) => (e.currentTarget.style.opacity = "1")} onMouseLeave={(e) => (e.currentTarget.style.opacity = "0.7")}>Cancelar pedido</button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-
-          {/* ── Aba: Clientes */}
-          {!editing && tab === "clientes" && (
-            <ClientesTab clientes={clientes} onAdd={() => setClienteEditorTarget("new")} onEdit={(c) => setClienteEditorTarget(c)} onDelete={(c) => setDeleteClienteTarget(c)} query={query} onQuery={setQuery} />
-          )}
-
-          {/* ── Aba: Remessas */}
-          {!editing && tab === "remessas" && (
-            <section className="admin-section">
-              <div className="admin-section-heading">
-                <div><span className="admin-form-kicker">Histórico de envios</span><h2>Remessas criadas</h2></div>
-                <button className="admin-primary-button" onClick={() => setRemessaCreatorOpen(true)}><Archive size={16} /> Nova remessa</button>
-              </div>
-              <RemessasList remessas={remessas} onStatusChange={handleRemessaStatus} onDelete={handleDeleteRemessa} />
-            </section>
-          )}
-        </div>
-      </div>
-
-      {/* ── Dialogs ── */}
+  const overlays = (
+    <>
       {clearDialogOpen && (
         <div className="admin-confirm-backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && setClearDialogOpen(false)}>
           <div className="admin-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="clear-title">
@@ -1060,6 +790,192 @@ export default function AdminPage() {
       {orderCreatorOpen && (
         <OrderCreator perfumes={rawPerfumes} clientes={clientes} onClose={() => setOrderCreatorOpen(false)} onCreated={(msg) => { setOrderCreatorOpen(false); setNotice(msg); }} />
       )}
-    </div>
+    </>
+  );
+
+  return (
+    <GlassyShell
+      views={adminViews}
+      view={tab}
+      onViewChange={(id) => goTo(id as AdminTab)}
+      workspaceName="SIAROM"
+      workspaceTag="Painel admin"
+      logo={<img src={logoMark} alt="" />}
+      animationKey={period}
+      notices={notices}
+      headActions={<>
+        {tab === "visao" && <Segmented label="Período do relatório" options={periodOptions} value={period} onChange={setPeriod} />}
+        <button type="button" className="gd-secondary" onClick={() => void recalibrateAvailability()} disabled={recalibrating || !ordersReady}>
+          <RefreshCw aria-hidden="true" /> {recalibrating ? "Recalibrando…" : "Recalibrar"}
+        </button>
+      </>}
+      topActions={<button type="button" className="gd-icon-button" title="Sair" aria-label="Sair" onClick={() => void signOutAdmin()}><LogOut aria-hidden="true" /></button>}
+      footerStart={<><i className="gd-live" data-state={isLive ? "ok" : "warn"} aria-hidden="true" />{isLive ? "sincronizado" : "verificando"}</>}
+      footerEnd={<><ShieldCheck size={11} aria-hidden="true" />{user.email} · Admin</>}
+      overlays={overlays}
+    >
+      {/* Avisos */}
+      {notice && (
+        <div className="gd-notice" role="status"><Check aria-hidden="true" /> {notice}<button type="button" aria-label="Fechar aviso" onClick={() => setNotice("")}><X aria-hidden="true" /></button></div>
+      )}
+      {syncError && <div className="gd-notice" data-tone="error" role="alert"><AlertCircle aria-hidden="true" /> Catálogo: não foi possível ler o documento principal.</div>}
+      {ordersError && <div className="gd-notice" data-tone="error" role="alert"><AlertCircle aria-hidden="true" /> Pedidos: {ordersError}</div>}
+
+      {/* Editor de perfume */}
+      {editing && <PerfumeEditor initial={editing} onCancel={() => setEditing(null)} onSave={savePerfume} saving={saving} />}
+
+      {/* ── Visão geral */}
+      {!editing && tab === "visao" && (
+        <AdminOverview period={period} orders={allOrdersForRemessa} remessas={remessas} clientes={clientes} perfumes={rawPerfumes} onNavigate={goTo} />
+      )}
+
+      {/* ── Aba: Perfumes */}
+      {!editing && tab === "perfumes" && (
+        <section className="admin-section">
+          <div className="admin-section-heading">
+            <div><span className="admin-form-kicker">Catálogo compartilhado</span><h2>Perfumes cadastrados</h2></div>
+            <button className="admin-primary-button" onClick={() => setEditing(emptyForm())}><Plus size={16} /> Novo perfume</button>
+          </div>
+          <label className="admin-search"><Search size={16} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar por nome, marca ou gênero" /></label>
+          <div className="admin-tabs" role="group" aria-label="Filtrar perfumes por visibilidade" style={{ marginBottom: 16 }}>
+            <button className={perfumeFilter === "todos" ? "active" : ""} onClick={() => setPerfumeFilter("todos")}>Todos <span>{perfumeCounts.todos}</span></button>
+            <button className={perfumeFilter === "publicados" ? "active" : ""} onClick={() => setPerfumeFilter("publicados")}><Eye size={14} /> Disponíveis <span>{perfumeCounts.publicados}</span></button>
+            <button className={perfumeFilter === "ocultos" ? "active" : ""} onClick={() => setPerfumeFilter("ocultos")}><EyeOff size={14} /> Ocultos <span>{perfumeCounts.ocultos}</span></button>
+          </div>
+          {visiblePerfumes.length > 0 && (
+            <label className="admin-select-all"><input type="checkbox" className="admin-checkbox" checked={allPerfumesSelected} onChange={toggleAllPerfumes} /> Selecionar todos ({visiblePerfumes.length})</label>
+          )}
+          {selectedPerfumeIds.size > 0 && (
+            <div className="admin-bulk-bar">
+              <strong>{selectedPerfumeIds.size} selecionado(s)</strong>
+              <button className="admin-secondary-button" onClick={clearPerfumeSelection} disabled={perfumeBulkBusy}>Limpar seleção</button>
+              <span className="admin-bulk-spacer" />
+              {selectedToPublish.length > 0 && <button className="admin-secondary-button" onClick={() => void bulkSetAvailability(true)} disabled={perfumeBulkBusy}><Eye size={14} /> Publicar ({selectedToPublish.length})</button>}
+              <button className="admin-secondary-button" onClick={() => void bulkSetAvailability(false)} disabled={perfumeBulkBusy || selectedToHide.length === 0}><EyeOff size={14} /> Ocultar ({selectedToHide.length})</button>
+              <button className="admin-primary-button admin-danger-button" onClick={() => setPerfumeBulkDelete(true)} disabled={perfumeBulkBusy}><Trash2 size={14} /> Excluir ({selectedPerfumeIds.size})</button>
+            </div>
+          )}
+          <div className="admin-perfume-grid">
+            {visiblePerfumes.length === 0 ? (
+              <div className="admin-empty">{perfumeFilter === "ocultos" && !query ? "Nenhum perfume oculto." : perfumeFilter === "publicados" && !query ? "Nenhum perfume disponível." : "Nenhum perfume encontrado."}</div>
+            ) : visiblePerfumes.map((raw) => {
+              const perfumeId = text(raw.id) || text(raw.name);
+              const totalOrders = orderTotals.get(perfumeId) || 0;
+              const isOpen = expandedPerfumeId === perfumeId;
+              const isHidden = raw.available === false;
+              return (
+                <article key={perfumeId} className={`admin-perfume-tile${isOpen ? " is-open" : ""}${isHidden ? " is-hidden" : ""}${selectedPerfumeIds.has(perfumeId) ? " is-selected" : ""}`}>
+                  <input type="checkbox" className="admin-checkbox admin-tile-check" aria-label={`Selecionar ${text(raw.name) || "perfume"}`} checked={selectedPerfumeIds.has(perfumeId)} onChange={() => togglePerfumeSelected(perfumeId)} />
+                  <button type="button" className="admin-tile-photo" onClick={() => setExpandedPerfumeId(isOpen ? null : perfumeId)} aria-expanded={isOpen} aria-label={`${isOpen ? "Recolher" : "Abrir"} ${text(raw.name) || "perfume"}`} title={text(raw.name)}>
+                    <img src={text(raw.imageUrl) || logoMark} alt="" loading="lazy" />
+                    {isHidden && <span className="admin-tile-flag">Oculto</span>}
+                  </button>
+                  {isOpen && (
+                    <div className="admin-tile-details">
+                      <div className="admin-row-top">
+                        <div><h3>{text(raw.name) || "Sem nome"}</h3><p>{text(raw.brand)}{text(raw.type) ? ` · ${normalizeGender(raw.gender || raw.type || raw.family)}` : ""}</p></div>
+                        <span className={`admin-availability ${isHidden ? "offline" : "online"}`}>{isHidden ? "Oculto" : "Publicado"}</span>
+                      </div>
+                      <div className="admin-row-meta">
+                        <span>R$ {text(raw.pricePerMl) || "—"}/ml</span>
+                        <span>{totalOrders} pedido(s)</span>
+                        <span>{isHidden ? "Não aparece" : "Visível no catálogo"}</span>
+                      </div>
+                      <div className="admin-row-actions">
+                        <button onClick={() => setEditing(formFromRaw(raw))}><Edit3 size={13} /> Editar</button>
+                        <button onClick={() => setMessagePerfume(raw)}><MessageCircle size={13} /> Mensagem</button>
+                        <button onClick={() => void toggleAvailability(raw)}>{isHidden ? <><Eye size={13} /> Publicar</> : <><EyeOff size={13} /> Ocultar</>}</button>
+                        <button className="danger" onClick={() => void removePerfume(perfumeId)}><Trash2 size={13} /> Remover</button>
+                      </div>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* ── Aba: Pedidos */}
+      {!editing && tab === "pedidos" && (
+        <section className="admin-section">
+          <div className="admin-section-heading">
+            <div><span className="admin-form-kicker">Fila de atendimento</span><h2>Pedidos registrados</h2></div>
+            <div className="admin-header-actions">
+              {legacyOrders.length > 0 && <button className="admin-secondary-button" onClick={() => void migrateLegacyOrders()} disabled={migrating}><RefreshCw size={14} /> {migrating ? "Migrando…" : "Migrar legados"}</button>}
+              {removableOrderCount > 0 && <button className="admin-secondary-button admin-clear-button" onClick={requestClearRemovable}><Trash2 size={14} /> Limpar cancelados</button>}
+              <button className="admin-secondary-button" onClick={() => window.location.reload()}><RefreshCw size={14} /> Atualizar</button>
+              <button className="admin-primary-button" onClick={() => setOrderCreatorOpen(true)} disabled={clientes.length === 0} title={clientes.length === 0 ? "Cadastre um cliente antes de registrar pedidos" : undefined}><UserPlus size={14} /> Novo pedido</button>
+            </div>
+          </div>
+          {clientes.length === 0 && (
+            <div className="admin-error" style={{ marginBottom: "1rem" }}>
+              <AlertCircle size={15} /> Nenhum cliente cadastrado. Vá até a aba <strong>Clientes</strong> e cadastre um antes de registrar pedidos.
+            </div>
+          )}
+          <label className="admin-search" style={{ marginBottom: "1rem" }}><Search size={16} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar cliente ou perfume" /></label>
+          {selectedIds.size > 0 && (
+            <div className="admin-bulk-bar">
+              <strong>{selectedIds.size} selecionado(s)</strong>
+              <button className="admin-secondary-button" onClick={clearSelection} disabled={bulkBusy}>Limpar seleção</button>
+              <span className="admin-bulk-spacer" />
+              <button className="admin-primary-button" onClick={() => void bulkCreateRemessas()} disabled={bulkBusy || remessaEligible.length === 0}><Archive size={14} /> Criar remessa ({remessaEligible.length})</button>
+              <button className="admin-secondary-button" onClick={() => setBulkAction("cancel")} disabled={bulkBusy || cancelEligible.length === 0}><X size={14} /> Cancelar ({cancelEligible.length})</button>
+              <button className="admin-primary-button admin-danger-button" onClick={() => setBulkAction("delete")} disabled={bulkBusy || deleteEligible.length === 0}><Trash2 size={14} /> Excluir ({deleteEligible.length})</button>
+            </div>
+          )}
+          <div className="admin-orders-table">
+            <div className="admin-order-head"><input type="checkbox" className="admin-checkbox" aria-label="Selecionar todos" checked={allVisibleSelected} onChange={toggleAllVisible} disabled={selectableVisible.length === 0} /><span>Cliente</span><span>Fragrância</span><span>Volume</span><span>Remessa</span></div>
+            {visibleOrders.length === 0 ? (
+              <div className="admin-empty" style={{ borderRadius: 0, border: "none", borderTop: "1px solid var(--border)" }}>Nenhum pedido encontrado.</div>
+            ) : visibleOrders.map((order) => {
+              const emRemessa = order.id ? remessaOrderIds.has(order.id) : false;
+              const remessa = order.remessaId ? remessaById.get(order.remessaId) : undefined;
+              const isCanceled = order.status === "cancelado";
+              return (
+                <div className={`admin-order-row${order.id && selectedIds.has(order.id) ? " is-selected" : ""}`} key={order.id} style={{ opacity: isCanceled ? 0.55 : 1 }}>
+                  <input type="checkbox" className="admin-checkbox" aria-label={`Selecionar pedido de ${order.customerName}`} checked={Boolean(order.id && selectedIds.has(order.id))} disabled={order.legacy || !order.id} onChange={() => order.id && toggleSelected(order.id)} />
+                  <div><strong>{order.customerName}</strong><small>{order.contact || (order.legacy ? "Pedido legado" : "")}</small></div>
+                  <div>
+                    <strong>{order.perfumeName}</strong>
+                    <small>{order.brand}{order.legacy ? " · legado" : ""}</small>
+                    <small className="order-payment">Pagamento: {paymentLabel(order.payment)}</small>
+                  </div>
+                  <span>{order.isApc ? `APC + ${order.volumeMl} ml` : `${order.volumeMl} ml`}{order.quantity > 1 ? ` · x${order.quantity}` : ""}</span>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
+                    {isCanceled ? (
+                      <span style={{ fontSize: "0.74rem", padding: "2px 8px", borderRadius: 99, background: "var(--danger-soft)", color: "var(--danger)", fontWeight: 600, width: "fit-content" }}>Cancelado</span>
+                    ) : emRemessa && remessa ? (
+                      <span style={{ fontSize: "0.74rem", padding: "2px 8px", borderRadius: 99, background: "var(--accent-soft)", color: "var(--accent)", fontWeight: 500, width: "fit-content", display: "flex", alignItems: "center", gap: 4 }}><Archive size={11} />{remessa.customerName} · {remessaStatusLabel(remessa.status || "confirmado")}</span>
+                    ) : (
+                      <span style={{ fontSize: "0.74rem", padding: "2px 8px", borderRadius: 99, background: "var(--warning-soft)", color: "var(--warning)", fontWeight: 500, width: "fit-content", display: "flex", alignItems: "center", gap: 4 }}><AlertCircle size={11} /> Sem remessa</span>
+                    )}
+                    {!isCanceled && !order.legacy && (
+                      <button onClick={() => void handleCancelOrder(order)} style={{ fontSize: "0.72rem", color: "var(--danger)", background: "none", border: "none", cursor: "pointer", textAlign: "left", padding: 0, width: "fit-content", opacity: 0.7 }} onMouseEnter={(e) => (e.currentTarget.style.opacity = "1")} onMouseLeave={(e) => (e.currentTarget.style.opacity = "0.7")}>Cancelar pedido</button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* ── Aba: Clientes */}
+      {!editing && tab === "clientes" && (
+        <ClientesTab clientes={clientes} onAdd={() => setClienteEditorTarget("new")} onEdit={(c) => setClienteEditorTarget(c)} onDelete={(c) => setDeleteClienteTarget(c)} query={query} onQuery={setQuery} />
+      )}
+
+      {/* ── Aba: Remessas */}
+      {!editing && tab === "remessas" && (
+        <section className="admin-section">
+          <div className="admin-section-heading">
+            <div><span className="admin-form-kicker">Histórico de envios</span><h2>Remessas criadas</h2></div>
+            <button className="admin-primary-button" onClick={() => setRemessaCreatorOpen(true)}><Archive size={16} /> Nova remessa</button>
+          </div>
+          <RemessasList remessas={remessas} onStatusChange={handleRemessaStatus} onDelete={handleDeleteRemessa} />
+        </section>
+      )}
+    </GlassyShell>
   );
 }
