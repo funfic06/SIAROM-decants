@@ -57,7 +57,7 @@ export function Counter({ value, format = "number" }: { value: number; format?: 
     if (reduced) { shown.current = value; el.textContent = fmt(value); return; }
     const state = { v: shown.current };
     const tween = gsap.to(state, {
-      v: value, duration: 0.75, ease: "power3.out",
+      v: value, duration: 0.5, ease: "power3.out",
       onUpdate: () => { shown.current = state.v; el.textContent = fmt(state.v); },
     });
     return () => { tween.kill(); };
@@ -444,22 +444,22 @@ export function GlassyShell({
     const layer = content.current;
     if (!layer || reduced) return;
     const animate = gsap.timeline({ defaults: { ease: "power3.out" } });
-    animate.fromTo(layer, { opacity: 0.55, filter: "blur(5px)" }, { opacity: 1, filter: "blur(0px)", clearProps: "opacity,filter", duration: 0.32 }, 0);
-    animate.from("[data-gd-enter]", { y: 18, opacity: 0, stagger: 0.045, duration: 0.5, clearProps: "transform,opacity" }, 0.035);
+    animate.fromTo(layer, { opacity: 0.55, filter: "blur(5px)" }, { opacity: 1, filter: "blur(0px)", clearProps: "opacity,filter", duration: 0.2 }, 0);
+    animate.from("[data-gd-enter]", { y: 18, opacity: 0, stagger: 0.028, duration: 0.34, clearProps: "transform,opacity" }, 0.02);
     const bars = layer.querySelectorAll(".gd-stack-bar");
     const line = layer.querySelector(".gd-line-reveal");
     const ring = layer.querySelector(".gd-donut-draw");
     const meters = layer.querySelectorAll(".gd-fill");
-    if (bars.length) animate.from(bars, { scaleY: 0, stagger: 0.034, duration: 0.46, clearProps: "transform" }, 0.17);
-    if (line) animate.fromTo(line, { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.74, clearProps: "clipPath" }, 0.14);
-    if (ring) animate.fromTo(ring, { attr: { "stroke-dasharray": "0 100" } }, { attr: { "stroke-dasharray": "100 0" }, duration: 0.76 }, 0.16);
-    if (meters.length) animate.from(meters, { scaleX: 0, duration: 0.58, stagger: 0.045, clearProps: "transform" }, 0.18);
+    if (bars.length) animate.from(bars, { scaleY: 0, stagger: 0.022, duration: 0.32, clearProps: "transform" }, 0.1);
+    if (line) animate.fromTo(line, { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.48, clearProps: "clipPath" }, 0.1);
+    if (ring) animate.fromTo(ring, { attr: { "stroke-dasharray": "0 100" } }, { attr: { "stroke-dasharray": "100 0" }, duration: 0.5 }, 0.1);
+    if (meters.length) animate.from(meters, { scaleX: 0, duration: 0.4, stagger: 0.03, clearProps: "transform" }, 0.12);
   }, { scope: content, dependencies: [view, animationKey, reduced], revertOnUpdate: true });
 
   const current = views.find((item) => item.id === view) ?? views[0];
   const close = () => setModal(null);
 
-  return <div className="gd-app" data-theme={theme} ref={root} style={{ "--gd-panel-frost": `${Math.max(0, Math.min(36, panelFrost))}px` } as CSSProperties}>
+  return <div className={`gd-app${backgroundImage ? " gd-has-image" : ""}`} data-theme={theme} ref={root} style={{ "--gd-panel-frost": `${Math.max(0, Math.min(36, panelFrost))}px` } as CSSProperties}>
     {backgroundImage
       ? <img className="gd-background" src={backgroundImage} alt="" aria-hidden="true" fetchPriority="high" />
       : <div className="gd-background gd-backdrop" aria-hidden="true" />}

@@ -90,15 +90,16 @@
 .gd-background {
   object-fit: cover;
   object-position: center 60%;
-  filter: sepia(.22) saturate(.78) brightness(.86);
+  transform: translateZ(0);
 }
+img.gd-background { filter: sepia(.22) saturate(.78) brightness(.86); }
 .gd-app::before {
   content: "";
   z-index: -1;
   background: linear-gradient(116deg, rgb(73 48 37 / 35%), transparent 43%, rgb(162 101 63 / 24%) 76%, transparent 100%),
     linear-gradient(0deg, rgb(53 33 25 / 34%), transparent 58%);
 }
-.gd-app[data-theme="dark"] .gd-background { filter: sepia(.15) saturate(.75) brightness(.61); }
+.gd-app[data-theme="dark"] img.gd-background { filter: sepia(.15) saturate(.75) brightness(.61); }
 .gd-surround {
   inline-size: min(calc(100% - 100px), 1380px);
   margin-inline: auto;
@@ -158,7 +159,7 @@
 .gd-prompt {
   overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
   font-size: 12px; font-weight: 750;
-  animation: gd-prompt-in .74s steps(28, end) both;
+  animation: gd-prompt-in .42s steps(24, end) both;
 }
 @keyframes gd-prompt-in { from { clip-path: inset(0 100% 0 0); } }
 .gd-ask-search { margin-inline-start: auto; width: 15px; height: 15px; color: var(--gd-muted); }
@@ -185,6 +186,10 @@
   box-shadow: inset 1px 1px 1px var(--gd-edge-light), inset -1px -1px 1px var(--gd-edge-shade),
     inset 0 0 7px var(--gd-gloss),
     0 1px 3px rgb(var(--gd-dark-shadow) / 17%), 0 22px 72px rgb(var(--gd-dark-shadow) / 22%);
+  /* Vidro "pré-pintado": o fundo em gradiente é suave, então o desfoque em tempo real quase não aparece,
+     mas custava caro a cada quadro de animação. Só mantém o desfoque real quando há imagem de fundo. */
+}
+.gd-app.gd-has-image .gd-stage {
   backdrop-filter: blur(var(--gd-panel-frost, 12px)) saturate(1.24);
   -webkit-backdrop-filter: blur(var(--gd-panel-frost, 12px)) saturate(1.24);
 }
@@ -234,6 +239,9 @@
 .gd-primary svg, .gd-secondary svg { width: 14px; height: 14px; }
 .gd-export { white-space: nowrap; }
 .gd-content { min-inline-size: 0; }
+.gd-panel, .gd-metric { contain: layout style; }
+.gd-stage-scroll { will-change: scroll-position; }
+[data-gd-enter] { backface-visibility: hidden; }
 .gd-analytics, .gd-command-grid, .gd-command-side, .gd-summary, .gd-metric-grid, .gd-analytics-grid { display: grid; gap: 12px; }
 .gd-command-grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1.05fr); align-items: stretch; }
 .gd-command-side { grid-column: 1; align-content: start; }
@@ -440,7 +448,7 @@
   position: absolute; inset: 0 auto auto 0; pointer-events: none; visibility: hidden;
   border-radius: 999px; background: var(--gd-pick); box-shadow: inset 0 1px 0 white, 0 2px 7px rgb(var(--gd-dark-shadow) / 16%);
 }
-.gd-dock-indicator[data-ready="true"] { visibility: visible; transition: transform .36s cubic-bezier(.24, .89, .26, 1), width .36s cubic-bezier(.24, .89, .26, 1), height .36s cubic-bezier(.24, .89, .26, 1); }
+.gd-dock-indicator[data-ready="true"] { visibility: visible; transition: transform .24s cubic-bezier(.24, .89, .26, 1), width .24s cubic-bezier(.24, .89, .26, 1), height .24s cubic-bezier(.24, .89, .26, 1); }
 .gd-dock-side .gd-dock-text, .gd-dock-short { display: none; }
 .gd-dock-tip {
   display: none; position: absolute; left: calc(100% + 7px); z-index: 1; pointer-events: none;
@@ -546,10 +554,10 @@
 /* Fundo em gradiente (sem imagem externa). Se `backgroundImage` for passado, usa <img class="gd-background">. */
 .gd-backdrop {
   background:
-    radial-gradient(60% 55% at 12% 8%, rgb(212 183 125 / 55%), transparent 70%),
-    radial-gradient(50% 60% at 92% 18%, rgb(138 70 62 / 40%), transparent 70%),
-    radial-gradient(70% 60% at 70% 100%, rgb(96 70 52 / 55%), transparent 70%),
-    linear-gradient(135deg, #c3a58a, #8d6e58);
+    radial-gradient(60% 55% at 12% 8%, rgb(183 158 111 / 55%), transparent 70%),
+    radial-gradient(50% 60% at 92% 18%, rgb(118 64 56 / 40%), transparent 70%),
+    radial-gradient(70% 60% at 70% 100%, rgb(82 61 46 / 55%), transparent 70%),
+    linear-gradient(135deg, #a98f77, #765c4a);
 }
 .gd-app[data-theme="dark"] .gd-backdrop {
   background:
