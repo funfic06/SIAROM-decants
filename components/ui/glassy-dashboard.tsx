@@ -464,46 +464,39 @@ export function GlassyShell({
       ? <img className="gd-background" src={backgroundImage} alt="" aria-hidden="true" fetchPriority="high" />
       : <div className="gd-background gd-backdrop" aria-hidden="true" />}
     <div className="gd-surround">
-      <header className="gd-top">
-        <div className="gd-brand">
-          <span className="gd-logo" aria-hidden="true">{logo}</span>
-          <div><strong>{workspaceName}</strong><small>{workspaceTag}</small></div>
-        </div>
-        <button type="button" className="gd-ask" aria-label={`Buscar em ${workspaceName}`} onClick={() => setModal("search")}>
-          <span className="gd-orb" aria-hidden="true" /><span className="gd-prompt" key={current.id}>{current.prompt}</span><Search aria-hidden="true" className="gd-ask-search" />
-        </button>
-        <div className="gd-top-actions">
-          <button type="button" className="gd-icon-button" title={theme === "light" ? "Tema escuro" : "Tema claro"}
-            aria-label={theme === "light" ? "Mudar para o tema escuro" : "Mudar para o tema claro"} onClick={() => setTheme(theme === "light" ? "dark" : "light")}>
-            {theme === "light" ? <Moon aria-hidden="true" /> : <Sun aria-hidden="true" />}
-          </button>
-          <button type="button" className="gd-icon-button gd-notices" aria-label="Notificações" onClick={() => { setReadNotices(true); setModal("notifications"); }}>
-            <Bell aria-hidden="true" />{!readNotices && notices.length > 0 && <i aria-hidden="true" />}
-          </button>
-          {topActions}
-        </div>
-      </header>
-
       <div className="gd-stage-wrap">
         <Dock views={views} active={view} side select={select} />
         <main className="gd-stage">
           <div className="gd-stage-scroll" ref={scrollArea}>
             <header className="gd-view-head">
               <div>
+                <div className="gd-meta">
+                  <span className="gd-logo" aria-hidden="true">{logo}</span>
+                  <strong>{workspaceName}</strong><small>{workspaceTag}</small>
+                  {footerStart && <span className="gd-meta-chip">{footerStart}</span>}
+                  {footerEnd && <span className="gd-meta-chip">{footerEnd}</span>}
+                </div>
                 <h1>{current.label}</h1>
                 <p>{current.description}</p>
               </div>
-              {headActions && <div className="gd-view-actions">{headActions}</div>}
+              <div className="gd-view-actions">
+                {headActions}
+                <button type="button" className="gd-icon-button" title="Buscar seção" aria-label={`Buscar em ${workspaceName}`} onClick={() => setModal("search")}><Search aria-hidden="true" /></button>
+                <button type="button" className="gd-icon-button" title={theme === "light" ? "Tema escuro" : "Tema claro"}
+                  aria-label={theme === "light" ? "Mudar para o tema escuro" : "Mudar para o tema claro"} onClick={() => setTheme(theme === "light" ? "dark" : "light")}>
+                  {theme === "light" ? <Moon aria-hidden="true" /> : <Sun aria-hidden="true" />}
+                </button>
+                <button type="button" className="gd-icon-button gd-notices" title="Notificações" aria-label="Notificações" onClick={() => { setReadNotices(true); setModal("notifications"); }}>
+                  <Bell aria-hidden="true" />{!readNotices && notices.length > 0 && <i aria-hidden="true" />}
+                </button>
+                {topActions}
+              </div>
             </header>
             <div className="gd-content" ref={content} key={view} data-view={view}>{children}</div>
           </div>
         </main>
         <Dock views={views} active={view} select={select} />
       </div>
-      <footer className="gd-footer">
-        {footerStart ? <span>{footerStart}</span> : <span />}
-        {footerEnd && <span className="gd-footer-end">{footerEnd}</span>}
-      </footer>
     </div>
 
     {modal === "search" && <QuickActions workspaceName={workspaceName} views={views} select={select} close={close} />}

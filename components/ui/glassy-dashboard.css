@@ -677,3 +677,33 @@ img.gd-background { filter: sepia(.22) saturate(.78) brightness(.86); }
 .gd-status[data-state="ochre"] { --gd-status-color: var(--gd-ochre); }
 .gd-status[data-state="ink"] { --gd-status-color: var(--gd-graph-ink); }
 .gd-primary:disabled, .gd-secondary:disabled { opacity: .5; cursor: not-allowed; filter: none; }
+
+/* ───────── Tela cheia: sem barra superior, sem bordas externas ───────── */
+.gd-surround { inline-size: 100%; max-inline-size: none; margin: 0; padding: 0; }
+.gd-stage-wrap { margin: 0; }
+.gd-stage { border: 0; border-radius: 0; box-shadow: none; }
+.gd-stage-scroll { block-size: 100svh; padding: clamp(18px, 2.2vw, 30px) clamp(20px, 3vw, 44px) 104px clamp(86px, 7vw, 110px); }
+.gd-dock-side { left: 16px; top: 50%; translate: 0 -50%; }
+.gd-dock-bottom { bottom: 18px; }
+.gd-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 9px; margin-block-end: 14px; font-size: 12px; }
+.gd-meta .gd-logo { inline-size: 30px; block-size: 30px; display: grid; place-items: center; flex: none; }
+.gd-meta .gd-logo img { width: 20px; height: 20px; }
+.gd-meta strong { font-size: 12px; font-weight: 820; letter-spacing: .1em; text-transform: uppercase; }
+.gd-meta small { color: var(--gd-muted); font-size: 11.5px; font-weight: 650; }
+.gd-meta-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--gd-line); background: var(--gd-inner); color: var(--gd-muted); font-size: 11px; font-weight: 700; }
+.gd-meta-chip svg { width: 11px; height: 11px; }
+/* Visão geral: receita + (catálogo / remessas) lado a lado, pedidos recentes embaixo */
+.gd-command-grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+.gd-command-side { grid-column: 2; }
+.gd-command-grid > .gd-activity { grid-column: 1 / -1; }
+@media (max-width: 1060px) {
+  .gd-stage-scroll { padding: 22px 22px 104px 84px; }
+}
+@media (max-width: 760px) {
+  .gd-surround { padding: 0 0 calc(84px + env(safe-area-inset-bottom)); inline-size: 100%; }
+  .gd-stage { border-radius: 0; }
+  .gd-stage-scroll { block-size: auto; overflow: visible; padding: 16px 14px 24px; }
+  .gd-command-grid { grid-template-columns: minmax(0, 1fr); }
+  .gd-command-side, .gd-command-grid > .gd-activity { grid-column: 1; }
+  .gd-view-actions { justify-content: flex-start; }
+}

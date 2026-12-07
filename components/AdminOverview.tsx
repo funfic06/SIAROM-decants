@@ -1,7 +1,7 @@
 // Visão geral do admin: métricas reais (pedidos, clientes, remessas, catálogo) no estilo glassy-dashboard.
 import { useMemo, useState } from "react";
-import { ArrowRight, ArrowUpRight, Droplets, Filter, Search, ShoppingBag, TriangleAlert, Users } from "lucide-react";
-import { Counter, DonutChart, LineChart, Metric, Panel, StackChart, StatusBadge, formatCount, type ChartTone, type DonutItem } from "@/components/ui/glassy-dashboard";
+import { ArrowRight, ArrowUpRight, Filter, Search } from "lucide-react";
+import { Counter, DonutChart, LineChart, Panel, StatusBadge, formatCount, type ChartTone, type DonutItem } from "@/components/ui/glassy-dashboard";
 import type { Cliente, CustomerOrder, Remessa, RemessaStatus } from "@/lib/firebase";
 
 export type OverviewOrder = CustomerOrder & { legacy?: boolean };
@@ -130,16 +130,6 @@ export default function AdminOverview({ period, orders, remessas, clientes, perf
         <div className="gd-streams" aria-label="Receita por forma de pagamento">{data.streams.map((item) => (
           <div key={item.label}><span>{item.label}</span><strong>{formatCount.brl(item.value)}</strong></div>
         ))}</div>
-      </Panel>
-      <div className="gd-summary">
-        <Metric title="Pedidos ativos" icon={<ShoppingBag />} value={data.activePeriod.length} change={change(data.activePeriod.length, data.activePrev.length)} detail={periodLabel} tone="teal" />
-        <Metric title="Clientes" icon={<Users />} value={clientes.length} detail={data.newClients > 0 ? `+${data.newClients} no período` : "cadastrados"} />
-        <Metric title="Volume reservado" icon={<Droplets />} value={data.ml} format="ml" detail="em pedidos ativos" />
-        <Metric title="Sem remessa" icon={<TriangleAlert />} value={data.semRemessa} detail={data.semRemessa > 0 ? "aguardando caixa" : "tudo agrupado"} tone={data.semRemessa > 0 ? "coral" : undefined} />
-      </div>
-      <Panel title="Pedidos por período" subtitle={`Ativos e cancelados · ${periodLabel}`} className="gd-command-chart">
-        <StackChart items={data.buckets.map((b) => ({ label: b.label, lower: b.ativos, upper: b.cancelados }))}
-          labels={["Ativos", "Cancelados"]} tones={["ink", "coral"]} format={formatCount.number} title="Pedidos por período" />
       </Panel>
       <div className="gd-command-side">
         <Panel title="Catálogo publicado" className="gd-capacity">
